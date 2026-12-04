@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capteurs S206</title>
+<link rel="icon" href="data:,">
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
+  #journal { background: #111; color: #9f9; padding: 1rem; font-family: monospace; font-size: .85rem; white-space: pre-wrap; min-height: 8rem; }
+  .ko { color: #f77; }
+</style>
+</head>
+<body>
+<h1>Capteurs de la salle S206</h1>
+
+<button id="recharger">Recharger la liste (GET /capteurs)</button>
+<table>
+  <thead><tr><th>id</th><th>nom</th><th>valeur</th><th>détail</th></tr></thead>
+  <tbody id="liste"></tbody>
+</table>
+
+
+<p><button id="erreur">Demander un capteur qui n'existe pas (GET /capteurs/99)</button></p>
+
+<h2>Ce qui passe entre le front et l'API</h2>
+<div id="journal"></div>
+
+<script>
+const journal = document.getElementById('journal');
+
+// Toutes les requêtes passent par ici, pour afficher l'échange dans le journal.
+async function appeler(url) {
+  const reponse = await fetch(url);
+  const donnees = await reponse.json();
+  const ligne = document.createElement('div');
+  ligne.className = reponse.ok ? '' : 'ko';
+  ligne.textContent = `→ GET ${url}\n← ${reponse.status} ${JSON.stringify(donnees)}\n`;
+  journal.prepend(ligne);
+  return donnees;
+}
+
+async function chargerListe() {
+  const capteurs = await appeler('/capteurs');
+  const tbody = document.getElementById('liste');
+  tbody.innerHTML = '';
+  for (const c of capteurs) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td><td></td><td><button>voir</button></td>';
+    tr.children[0].textContent = c.id;
+    tr.children[1].textContent = c.nom;
+    tr.children[2].textContent = `${c.valeur} ${c.unite}`;
+    tr.querySelector('button').onclick = () => appeler(`/capteurs/${c.id}`);
+    tbody.append(tr);
+  }
+}
+
+document.getElementById('recharger').onclick = chargerListe;
+document.getElementById('erreur').onclick = () => appeler('/capteurs/99');
+
+
+chargerListe();
+</script>
+</body>
+</html>
